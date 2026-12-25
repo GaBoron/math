@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="71" height="20" viewBox="0 0 71 20" role="img" aria-label="研究课题">
+  <title>研究课题</title>
+  <rect width="71" height="20" rx="5" fill="#52637D"/>
+  <path transform="translate(6 4) scale(0.75)" d="M3 3q0-2 2-2h8v11H5q-2 0-2 2V3ZM3 14q0 1 2 1h8M6 5h4" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="21" y="14" textLength="44" lengthAdjust="spacingAndGlyphs" fill="white" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="600">研究课题</text>
+</svg>

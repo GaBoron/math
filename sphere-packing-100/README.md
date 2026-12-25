@@ -4,7 +4,7 @@
 
 将半径分别为 1, 2, …, 100 的 100 个球放入三边长度均可变化的长方体。球允许相切，但内部不得重叠，且每个球必须完全位于箱内。求容器的最小体积。
 
-记三边为 $a,b,c$，第 $i$ 个球心为 $p_i$。目标是最小化 $V=abc$，约束为
+记三边为 $L=(a,b,c)$，第 $i$ 个球心为 $p_i$。目标是最小化 $V=abc$，约束为
 
 $$
 i\le (p_i)_k\le L_k-i\quad(k=1,2,3),\qquad
@@ -13,7 +13,7 @@ $$
 
 ## 当前结果
 
-以下三类结果具有不同的验证范围。**尚未证明全局最优。**
+以下结果具有不同的验证范围。**尚未证明全局最优。**
 
 | 结果 | 体积 | 证据 |
 | --- | ---: | --- |
@@ -22,9 +22,9 @@ $$
 | 离线构造的长方体上界 | $V_{\min}\le171623966.363542256850762894$ | [球心坐标](packing/box.csv)，整数精确验证 |
 | 离线构造的正方体上界 | $171702906.136574504592421457$ | [球心坐标](packing/cube.csv)，边长 555.809393 |
 
-长方体构造的三边为 561.947017、553.965453、551.315094，填充率约为 62.2434%。
+独立离线长方体构造的三边为 561.947017、553.965453、551.315094，填充率约为 62.2434%。
 
-作为独立参考，[AM Packing Benchmarks](https://github.com/muellan/packing#3d-benchmark-instances) 提供相同实例的 [长方体构造](https://github.com/muellan/packing/blob/master/min-Cuboid/min-Cuboid%28Sphere%29/r%28i%29%3Di/scbn100_169539891.4326455838.pac)。其原始坐标因数值误差存在极微小重叠；将球心坐标与箱体尺寸统一乘以 1.000002（球半径不变）后，通过精确整数比较，可得到体积小于 169,540,909 的合法构造。该外部数据与上述独立离线构造无关，也不是全局最优证明。
+作为独立参考，[AM Packing Benchmarks](https://github.com/muellan/packing#3d-benchmark-instances) 提供相同实例的 [长方体构造](https://github.com/muellan/packing/blob/d403acb58213133f3c8e20bec4d896a2adf4116c/min-Cuboid/min-Cuboid%28Sphere%29/r%28i%29%3Di/scbn100_169539891.4326455838.pac)。其原始坐标因数值误差存在极微小重叠；将球心坐标与箱体尺寸统一乘以 1.000002（球半径不变）后，通过精确整数比较，可得到体积小于 169,540,909 的合法构造。因此目前已核验的公开参考上界为 $V_{\min}<169540909$，优于本仓库的独立构造。外部参考数据没有收录在本仓库中，其修正不在下述 `verify.py` 的验证范围内。这仍不是全局最优证明。
 
 ## 证明
 
@@ -42,22 +42,35 @@ Lean 的完整主定理 `Hundred.better_bound` 的唯一专门数学前提为 `H
 
 ## 复现
 
-需要 [Lean 4.24.0](https://lean-lang.org/)（推荐使用 elan）及 Python 3。首次运行需要获取与锁定版本对应的 Mathlib 依赖及缓存。
+以下步骤分别用于形式化证明和 Python 几何证书。若只验证球心坐标，可以不安装 Lean 或 Mathlib。
 
-从本目录执行：
+从 `sphere-packing-100/` 执行：
+
+### 形式化证明与有理数证书
+
+需要 [Lean 4.24.0](https://lean-lang.org/)（推荐通过 elan 安装）及 Python 3。首次运行需要下载锁定版本的 Mathlib 依赖及缓存，可能占用较多空间。
 
 ```sh
 cd proof
 lake exe cache get
 lake build
 python hybrid_check.py
-cd ../packing
+```
+
+`lake build` 编译四个证明模块；文件末尾的 `#print axioms` 打印主要定理的公理依赖。`hybrid_check.py` 使用整数和有理数核算数值，重新比对 Lean 中的整数表，但不能替代几何推导。
+
+Windows 下也可在 `proof/` 运行 `./check.ps1`；如已有相同版本且已构建的 Mathlib，可使用 `-Mathlib` 指定其路径，避免重复下载。
+
+### 可行构造验证
+
+仅需 Python 3，无第三方依赖。从 `sphere-packing-100/` 执行：
+
+```sh
+cd packing
 python verify.py
 ```
 
-`lake build` 编译四个证明模块；文件末尾的 `#print axioms` 打印主要定理的公理依赖。`hybrid_check.py` 使用整数和有理数核算数值，重新比对 Lean 中的整数表，但不能替代几何推导。`verify.py` 对每个构造验证 100 个半径、4,950 对球间距及 600 项边界约束，并打印精确体积。
-
-Windows 下也可在 `proof/` 运行 `./check.ps1`；如已有相同版本且已构建的 Mathlib，可使用 `-Mathlib` 指定其路径，避免重复下载。
+`verify.py` 对每个构造验证 100 个半径、4,950 对球间距及 600 项边界约束，并打印精确体积。
 
 ## 构造展示
 
