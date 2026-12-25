@@ -1,92 +1,76 @@
-# 100 个不同半径球的最小长方体装箱
+# 半径为 1 至 100 的球的最小体积长方体装箱
 
-## 问题
+**摘要**　研究一百个半径互异的球在任意长宽比的长方体中的装填问题。仅考虑半径最大的 67 个球，球壳法给出经 Lean 形式化的下界 $`522.431284^3`$。允许膨胀量随半径变化，并以截面幂图估计边界损失，可得计算辅助下界 $`529.0808^3`$。结合经缩放修正的公开构造，得到
 
-将半径分别为 1, 2, …, 100 的 100 个球放入三边长度均可变化的长方体。球允许相切，但内部不得重叠，且每个球必须完全位于箱内。求容器的最小体积。
+```math
+148103732.819879194112 < V_{\min} < 169540909.
+```
 
-记三边为 $`L=(a,b,c)`$，第 $`i`$ 个球心为 $`p_i`$。目标是最小化 $`V=abc`$，约束为
+**关键词**　球堆积，体积下界，幂图，计算辅助证明
+
+## 1. 问题的表述
+
+设箱体边长为 $`L=(a,b,c)`$，半径为 $`i`$ 的球的球心为 $`p_i\in\mathbb R^3`$。允许球与球、球与箱壁相切。所求最小体积为
 
 ```math
 \begin{aligned}
-i &\le (p_i)_k\le L_k-i, && k=1,2,3, \\
-\lVert p_i-p_j\rVert_2^2 &\ge (i+j)^2, && i\ne j.
+V_{\min}=\min_{L,p}\;&abc\\
+\text{s.t.}\quad & i\le (p_i)_k\le L_k-i
+  &&(1\le i\le100,\ 1\le k\le3),\\
+&\lVert p_i-p_j\rVert_2^2\ge(i+j)^2
+  &&(1\le i<j\le100).
 \end{aligned}
 ```
 
-## 当前结果
+最小值存在。事实上，取任一可行构造的体积为 $`U`$，只需考虑 $`abc\le U`$。最大球迫使各边至少为 200，因而各边至多为 $`U/200^2`$。球心坐标也有界，约束确定非空紧集，连续函数 $`abc`$ 在其上取得最小值。
 
-以下结果具有不同的验证范围。**尚未证明全局最优。**
+## 2. 体积下界
 
-| 结果 | 体积 | 证据 |
-| --- | ---: | --- |
-| 完整形式化下界 | > 142,589,493.333810998979114304 | [Lean 主定理](proof/BetterBound.lean) |
-| 更强的计算辅助下界 | > 148,103,732.819879194112 | [数学推导](proof/hybrid-proof.md)与[精确有理数核验](proof/hybrid_check.py)；仍有未形式化的几何前提 |
-| 离线构造的长方体上界 | 不超过 171,623,966.363542256850762894 | [球心坐标](packing/box.csv)，整数精确验证 |
-| 离线构造的正方体上界 | 171,702,906.136574504592421457 | [球心坐标](packing/cube.csv)，边长 555.809393 |
+**定理 1（[固定膨胀量的球壳法](proof/shell-proof.md)）**　对任意可行装箱，
 
-两个下界对应的等效立方体边长分别为 522.431284 和 529.0808。
+```math
+abc>522.431284^3=142589493.333810998979114304.
+```
 
-独立离线长方体构造的三边为 561.947017、553.965453、551.315094，填充率约为 62.2434%。
+[装箱约束](proof/Packing.lean)、[球壳估计](proof/ShellBound.lean)和[箱壁修正](proof/BetterBound.lean)给出完整的形式化证明。`Hundred.better_bound` 的唯一几何假设为 `Packing L p`。
 
-作为独立参考，[AM Packing Benchmarks](https://github.com/muellan/packing#3d-benchmark-instances) 提供相同实例的 [长方体构造](https://github.com/muellan/packing/blob/d403acb58213133f3c8e20bec4d896a2adf4116c/min-Cuboid/min-Cuboid%28Sphere%29/r%28i%29%3Di/scbn100_169539891.4326455838.pac)。其原始坐标因数值误差存在极微小重叠；将球心坐标与箱体尺寸统一乘以 1.000002（球半径不变）后，通过精确整数比较，可得到体积小于 169,540,909 的合法构造。因此目前已核验的公开参考上界为 $`V_{\min}<169540909`$，优于本仓库的独立构造。外部参考数据没有收录在本仓库中，其修正不在下述 `verify.py` 的验证范围内。这仍不是全局最优证明。
+**定理 2（[变膨胀量与截面幂图](proof/hybrid-proof.md)）**　对任意可行装箱，
 
-## 证明
+```math
+abc>529.0808^3=148103732.819879194112.
+```
 
-- [完整数学推导：球壳及墙面修正](proof/shell-proof.md)
-- [更强的计算辅助推导](proof/hybrid-proof.md)
+[有理数证书](proof/hybrid_check.py)核验有限比较。[形式化推导](proof/Hybrid.lean)中的 `Hundred.hybrid_conditional` 仍假设 `HybridLaws` 的三项几何不等式。两个下界均未证明可达。
 
-Lean 的完整主定理 `Hundred.better_bound` 的唯一专门数学前提为 `Hundred.Packing L p`，包含上述箱内约束及不重叠约束。其公理依赖仅为 `propext`、`Classical.choice`、`Quot.sound`。另有 `Hundred.hybrid_conditional`，需额外假设 `HybridLaws` 中的三项几何不等式；不能将它视为 529.0808³ 的无条件形式化证明。
+## 3. 可行构造
 
-| Lean 文件 | 内容 |
-| --- | --- |
-| [Packing.lean](proof/Packing.lean) | 基础几何、装箱定义与较弱下界 |
-| [ShellBound.lean](proof/ShellBound.lean) | 球壳、球冠交叠与第一版全局下界 |
-| [BetterBound.lean](proof/BetterBound.lean) | 改进墙面估计及完整主定理 |
-| [Hybrid.lean](proof/Hybrid.lean) | 变膨胀两球引理、有限求和与有额外前提的更强结论 |
+[AM Packing Benchmarks 的原始坐标](https://github.com/muellan/packing/blob/d403acb58213133f3c8e20bec4d896a2adf4116c/min-Cuboid/min-Cuboid%28Sphere%29/r%28i%29%3Di/scbn100_169539891.4326455838.pac)存在微小重叠。令 $`\lambda=1.000002`$，将 $`(L,p_i)`$ 替换为 $`(\lambda L,\lambda p_i)`$，保持各半径不变。对缩放后的坐标作整数比较可验证第 1 节的约束，体积 $`\lambda^3abc<169540909`$。外部数据未随文收录，以下脚本只核验表中两组独立构造。
+
+| 坐标 | 边长 | 体积 |
+| --- | --- | ---: |
+| [长方体](packing/box.csv) | 561.947017 × 553.965453 × 551.315094 | 171623966.363542256850762894 |
+| [正方体](packing/cube.csv) | 555.809393 × 555.809393 × 555.809393 | 171702906.136574504592421457 |
+
+[交互模型](packing/model.html)支持剖切和半径筛选。另附[长方体模型](packing/box.glb)与[正方体模型](packing/cube.glb)，数值以 CSV 为准。
 
 ## 复现
 
-以下步骤分别用于形式化证明和 Python 几何证书。若只验证球心坐标，可以不安装 Lean 或 Mathlib。
+在 `sphere-packing-100/` 目录下，使用 Python 3 标准库分别核验有理数证书和装箱坐标。
 
-从 `sphere-packing-100/` 执行：
+```sh
+python proof/hybrid_check.py
+python packing/verify.py
+```
 
-### 形式化证明与有理数证书
+[坐标核验程序](packing/verify.py)以整数运算检查每组构造的 100 个半径、4950 对球间距及 600 项边界约束。
 
-需要 [Lean 4.24.0](https://lean-lang.org/)（推荐通过 elan 安装）及 Python 3。首次运行需要下载锁定版本的 Mathlib 依赖及缓存，可能占用较多空间。
+形式化证明使用 Lean 4.24.0 与锁定版本的 Mathlib。首次运行需下载依赖和缓存。
 
 ```sh
 cd proof
 lake exe cache get
 lake build
-python hybrid_check.py
+lake env lean Audit.lean
 ```
 
-`lake build` 编译四个证明模块；文件末尾的 `#print axioms` 打印主要定理的公理依赖。`hybrid_check.py` 使用整数和有理数核算数值，重新比对 Lean 中的整数表，但不能替代几何推导。
-
-Windows 下也可在 `proof/` 运行 `./check.ps1`；如已有相同版本且已构建的 Mathlib，可使用 `-Mathlib` 指定其路径，避免重复下载。
-
-### 可行构造验证
-
-仅需 Python 3，无第三方依赖。从 `sphere-packing-100/` 执行：
-
-```sh
-cd packing
-python verify.py
-```
-
-`verify.py` 对每个构造验证 100 个半径、4,950 对球间距及 600 项边界约束，并打印精确体积。
-
-### 自动验证
-
-[课题验证配置](verify.json) 由仓库统一的 GitHub Actions 调度：构建锁定版本的 Lean 项目，检查 [Audit.lean](proof/Audit.lean) 中指定定理的公理依赖和完整下界的定理类型，再核验有理数证书与两种装箱坐标。条件定理的公理审计不代表其额外几何前提已形式化。
-
-## 构造展示
-
-- 下载并在浏览器中打开 [交互式 HTML 模型](packing/model.html)，支持旋转、三轴剖切及半径筛选。
-- [长方体 GLB](packing/box.glb) · [正方体 GLB](packing/cube.glb)。
-- 几何证书以 CSV 为准，三维模型仅用于展示。
-
-## 参考文献
-
-- G. Kuperberg、O. Schramm, [Average kissing numbers for non-congruent sphere packings](https://arxiv.org/abs/math/9405218), 1994. 球面帽计数方法的启发来源。
-- [AM Packing Benchmarks](https://github.com/muellan/packing)，独立数值基准。
+[审计文件](proof/Audit.lean)检查定理类型和公理依赖。[自动核验](verify.json)要求列出的定理仅依赖 `propext`、`Classical.choice` 和 `Quot.sound`。Windows 下亦可在 `proof/` 运行 [check.ps1](proof/check.ps1)，用 `-Mathlib` 指定已构建的同版本依赖。
