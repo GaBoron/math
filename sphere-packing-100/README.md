@@ -10,16 +10,20 @@
 
 ## 1. 问题的表述
 
-设箱体边长为 $`L=(a,b,c)`$，半径为 $`i`$ 的球的球心为 $`p_i\in\mathbb R^3`$。允许球与球、球与箱壁相切。所求最小体积为
+设箱体边长为 $`L=(a,b,c)`$，半径为 $`i`$ 的球的球心为 $`p_i\in\mathbb R^3`$。允许球与球、球与箱壁相切。在所有满足下列约束的构造中，求 $`V_{\min}=\min_{L,p}abc`$。
+
+每个球均须位于箱内，即
 
 ```math
-\begin{aligned}
-V_{\min}=\min_{L,p}\;&abc\\
-\text{s.t.}\quad & i\le (p_i)_k\le L_k-i
-  &&(1\le i\le100,\ 1\le k\le3),\\
-&\lVert p_i-p_j\rVert_2^2\ge(i+j)^2
-  &&(1\le i<j\le100).
-\end{aligned}
+i\le (p_i)_k\le L_k-i
+\qquad (1\le i\le100,\ 1\le k\le3).
+```
+
+任意两球的内部互不相交，即
+
+```math
+\lVert p_i-p_j\rVert_2^2\ge(i+j)^2
+\qquad (1\le i\lt j\le100).
 ```
 
 最小值存在。事实上，取任一可行构造的体积为 $`U`$，只需考虑 $`abc\le U`$。最大球迫使各边至少为 200，因而各边至多为 $`U/200^2`$。球心坐标也有界，约束确定非空紧集，连续函数 $`abc`$ 在其上取得最小值。
