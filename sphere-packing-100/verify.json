@@ -1,0 +1,38 @@
+{
+  "lean": "proof",
+  "steps": [
+    {
+      "name": "Lean theorem axioms",
+      "cwd": "proof",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "Audit.lean"
+      ],
+      "expected_lines": [
+        "'Hundred.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+        "'Hundred.shell_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+        "'Hundred.better_bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+        "'Hundred.hybrid_conditional' depends on axioms: [propext, Classical.choice, Quot.sound]",
+        "'Hundred.variable_pair' depends on axioms: [propext, Classical.choice, Quot.sound]"
+      ]
+    },
+    {
+      "name": "Rational certificate",
+      "cwd": "proof",
+      "command": [
+        "python3",
+        "hybrid_check.py"
+      ]
+    },
+    {
+      "name": "Exact packing coordinates",
+      "cwd": "packing",
+      "command": [
+        "python3",
+        "verify.py"
+      ]
+    }
+  ]
+}

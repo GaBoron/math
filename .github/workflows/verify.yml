@@ -1,0 +1,83 @@
+name: Research verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select changed research topics
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      has_projects: ${{ steps.select.outputs.has_projects }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select topics
+        id: select
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/scripts/verify.py select --base "${BASE:-}"
+
+  verify:
+    name: Verify ${{ matrix.project }}
+    needs: select
+    if: needs.select.outputs.has_projects == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build Lean proofs
+        if: matrix.lean != ''
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
+        env:
+          MATHLIB_CACHE_GET_URL: ""
+        with:
+          lake-package-directory: ${{ matrix.lean }}
+          auto-config: "false"
+          build: "true"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: auto
+          use-github-cache: "false"
+      - name: Run research checks
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: python3 .github/scripts/verify.py run "$PROJECT"
+
+  result:
+    name: Verification result
+    needs: [select, verify]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      SELECT: ${{ needs.select.result }}
+      VERIFY: ${{ needs.verify.result }}
+      HAS_PROJECTS: ${{ needs.select.outputs.has_projects }}
+    steps:
+      - name: Summarize
+        run: |
+          if [[ "$SELECT" != success ]]; then
+            echo "Topic selection failed."
+            exit 1
+          elif [[ "$HAS_PROJECTS" == false && "$VERIFY" == skipped ]]; then
+            echo "No research topic changed." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$VERIFY" == success ]]; then
+            echo "All selected research topics passed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Research verification did not pass."
+            exit 1
+          fi

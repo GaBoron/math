@@ -15,3 +15,9 @@
 各课题的 README 提供问题定义、最新结果、证明材料、数据及复现步骤。形式化证明、计算辅助推导和数值构造分别标明其验证范围，不将尚未形式化的结论称为 Lean 已验证的定理。
 
 - [百球装箱：复现步骤](sphere-packing-100/README.md#复现)
+
+### 自动验证
+
+[Research verification](https://github.com/GaBoron/math/actions/workflows/verify.yml) 在 main 推送和 PR 更新时识别变更的课题，按各自的 `verify.json` 执行检查；公共工作流变更或手动运行时验证全部课题。验证结果显示在 Actions 和 PR Checks 中，不自动合并 PR。
+
+新增课题时，在独立目录中建立 README 与 [verify.json 示例](sphere-packing-100/verify.json)。`lean` 为可选的 Lake 项目相对目录，`steps` 必须列出需要执行的命令及其工作目录；`expected_lines` 可声明必须出现的核验输出。没有 Lean 的课题只需省略 `lean`。各课题独立锁定工具链和依赖。
