@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>百球装箱 · 交互模型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f7;color:#122c46;font:15px "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:1fr 345px;min-height:100dvh}
+section{position:relative;min-width:0}
+canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{background:white;padding:32px 26px;align-self:stretch}
+h1{font-size:28px;margin:0 0 18px}
+nav{display:flex;gap:6px;margin:12px 0}
+button,select{background:#edf3f7;color:inherit;font:inherit;border:none;border-radius:7px;padding:9px;cursor:pointer}
+button{flex:1}
+button[aria-pressed=true]{background:#134979;color:white}
+button:hover{box-shadow:inset 0 0 0 2px #139e98}
+hr{border:none;border-top:1px solid #dce6ec;margin:20px 0}
+label,p{line-height:1.85}
+input[type=range]{width:100%;accent-color:#134979}
+small,footer{color:#4b6275;line-height:1.8}
+#key{height:10px;border-radius:8px;margin:10px 0 4px;background:linear-gradient(90deg,#139e98 0% 30%,#65bcb8 30% 50%,#f6a52c 50% 70%,#e15b43 70% 85%,#3866cd 85%)}
+#ticks{display:flex;justify-content:space-between;font-size:12px}
+#stats{line-height:2}
+#coords{font-family:Consolas,monospace;font-size:14px;margin-top:12px}
+@media(max-width:760px){main{display:block}section{height:58dvh}aside{padding:18px}h1{font-size:22px}}
+</style>
+<main>
+<section><canvas aria-label="球体装箱的正交投影，可拖动旋转"></canvas></section>
+<aside>
+<h1>百球装箱</h1>
+<nav id="shape"><button>长方体</button><button>正方体</button></nav>
+<div id="stats"></div>
+<hr>
+<nav id="mode"><button>立体</button><button>俯视</button><button>剖面</button></nav>
+<div id="slice" hidden><label><select id="axis" aria-label="剖面法向">
+<option value="2">Z</option><option value="1">Y</option><option value="0">X</option></select> = <span id="level"></span><input id="plane" type="range" min="0" max="1000" value="500"></label></div>
+<label>半径范围　<b id="limit"></b><input id="low" aria-label="最小半径" type="range" min="1" max="100" value="1"></label><label><input id="range" aria-label="最大半径" type="range" min="1" max="100" value="100"></label>
+<div id="key"></div><div id="ticks"><span>1</span><span>30</span><span>50</span><span>70</span><span>85</span><span>100</span></div>
+<nav><button id="reset">恢复全景</button><label><input id="labels" type="checkbox"> 标注半径</label></nav>
+<hr>
+<label>按半径定位球体　<select id="pick"></select></label>
+<div id="coords"></div>
+<p><small>拖动立体模型旋转，滚轮缩放，点击球体查看球心。选中球的轮廓可透过遮挡显示。剖面左上角标明方向及圆的总面积占比。</small></p>
+<footer>数值搜索可行解 · 未证明全局最优<br><span id="audit"></span></footer>
+</aside></main>
+<script>
+const data=[{"box": [561.947017, 553.965453, 551.315094], "balls": [[221.702656, 335.333517, 430.834079], [423.907479, 413.14714, 548.990233], [157.533695, 408.303014, 271.869327], [554.708701, 329.963662, 411.079081], [238.481001, 208.303894, 248.347588], [377.233954, 234.768379, 427.906879], [9.592582, 424.67125, 122.890744], [191.858432, 279.921881, 332.865881], [265.688451, 203.949882, 237.065046], [400.1408, 245.328921, 540.960701], [156.400278, 11.384438, 210.072981], [190.580283, 232.016098, 281.204303], [122.385295, 248.789788, 127.988127], [406.140651, 362.765645, 521.255418], [134.943041, 320.163076, 298.09397], [533.894019, 366.63428, 523.231506], [352.091335, 276.129213, 266.843126], [417.340032, 523.916761, 361.170416], [24.635941, 530.757582, 424.450389], [538.44069, 24.041124, 528.039023], [534.664531, 526.927516, 175.257399], [534.840604, 380.291409, 27.080175], [26.441226, 26.011694, 133.862033], [534.933153, 180.485381, 524.31116], [535.920088, 25.998506, 26.010931], [138.757873, 525.950223, 269.609821], [181.888667, 29.023552, 245.310533], [31.013822, 268.331193, 31.003926], [137.648555, 524.950238, 140.925679], [531.930001, 523.928156, 360.872307], [528.861913, 196.008214, 33.090283], [529.942208, 32.004054, 377.396584], [404.565751, 201.33541, 33.008666], [193.693377, 34.058229, 182.896381], [37.004462, 342.919313, 357.97994], [382.25742, 171.864509, 279.927004], [342.364137, 516.924137, 254.113388], [404.722992, 180.593119, 199.161733], [521.908962, 357.133984, 193.897394], [521.947015, 202.158405, 174.589969], [193.904164, 318.452553, 510.315091], [193.647204, 167.224526, 262.497008], [343.800316, 273.539964, 44.029152], [516.737878, 181.26648, 371.408015], [200.799772, 508.828031, 336.888635], [515.947015, 366.664251, 362.075865], [380.253297, 387.538631, 47.000002], [352.275709, 48.580246, 502.942219], [365.550333, 504.927404, 171.839018], [407.325829, 359.438244, 368.785493], [411.80326, 177.064555, 373.988824], [52.000003, 52.000003, 339.258599], [324.139169, 53.000003, 53.000003], [328.88756, 499.96545, 497.315091], [57.215587, 498.950469, 55.009804], [193.00354, 184.461527, 165.8905], [57.000003, 219.371951, 494.315091], [58.000003, 58.000003, 58.000003], [59.000003, 237.807998, 194.380099], [60.000013, 493.965446, 491.31509], [179.100432, 492.903037, 61.008535], [208.24333, 238.299383, 62.000003], [370.282162, 392.40068, 156.4392], [338.424377, 357.66502, 277.937179], [315.307722, 170.055574, 65.000003], [66.014706, 359.923238, 260.652041], [319.323839, 486.780742, 67.001139], [68.000003, 485.965449, 200.800552], [188.971468, 293.98988, 225.992778], [238.257393, 70.000003, 481.31509], [341.890086, 177.218382, 480.31509], [267.999507, 357.739145, 72.924483], [201.523878, 209.301551, 478.31509], [83.020357, 186.615645, 74.000004], [337.950774, 75.000004, 376.1427], [196.069699, 366.174815, 351.547356], [190.289863, 77.000004, 340.139121], [322.879047, 260.932624, 175.150077], [193.63097, 79.000004, 79.000004], [318.829831, 473.965449, 360.558398], [81.000004, 472.965449, 353.478221], [198.779906, 471.965449, 469.31509], [83.000004, 354.413282, 468.088371], [85.554308, 84.000004, 467.110506], [476.947013, 468.965449, 85.000004], [309.536416, 345.529976, 465.315089], [474.369991, 91.319936, 464.314036], [473.947013, 88.000004, 287.232489], [89.000004, 93.393164, 209.649155], [284.713565, 226.47036, 338.096236], [470.947013, 273.070109, 460.296135], [469.947013, 291.694969, 92.716866], [467.676214, 268.557672, 276.250282], [303.504248, 94.000004, 211.785039], [466.142803, 458.965448, 456.315089], [465.947013, 457.780024, 265.318859], [97.000005, 223.796038, 345.030911], [231.160237, 455.965448, 206.694675], [99.000005, 357.251038, 99.000005], [461.947012, 100.000005, 100.000005]]}, {"box": [555.809393, 555.809393, 555.809393], "balls": [[217.081869, 328.955887, 437.518808], [420.838668, 414.06911, 553.768788], [154.284486, 406.373214, 282.661245], [551.763066, 326.538796, 414.389882], [250.853521, 203.144497, 248.634013], [375.017252, 233.552544, 432.1465], [7.027479, 429.434703, 127.924208], [187.965179, 276.561416, 341.169469], [268.25672, 202.954752, 240.750771], [395.289873, 247.431942, 545.768788], [162.837452, 11.030225, 205.667472], [187.218846, 225.462116, 290.423782], [138.111634, 250.083755, 114.003512], [375.158874, 389.773707, 541.762679], [128.597752, 321.999758, 309.875153], [16.04166, 539.768787, 428.846533], [345.74187, 279.473549, 270.694594], [522.78474, 196.628019, 33.024653], [191.597021, 28.023964, 236.160899], [27.023566, 527.84572, 268.206865], [21.033431, 534.781927, 117.65327], [29.023339, 29.023347, 129.605547], [23.133057, 451.527176, 113.377854], [27.005418, 268.680191, 27.263275], [527.803976, 181.511571, 527.803976], [391.116278, 529.801754, 26.007639], [162.051872, 27.007639, 528.801754], [409.633291, 364.997843, 525.628274], [392.126084, 201.063411, 35.006187], [523.803906, 32.005488, 376.758003], [524.803765, 524.803765, 177.310962], [174.717174, 141.813608, 523.195092], [522.770081, 367.598944, 522.770083], [521.789651, 521.790014, 364.953427], [376.378772, 166.647019, 282.330807], [210.188043, 292.399785, 136.527576], [338.16513, 518.803819, 261.302675], [195.267353, 362.457747, 517.767354], [397.421568, 180.87626, 197.613529], [514.829472, 203.087918, 175.767161], [514.809391, 355.645619, 196.236604], [199.540607, 513.789501, 355.536257], [187.780512, 166.767523, 264.873754], [336.583746, 273.319813, 44.000002], [349.566815, 45.000002, 510.809391], [373.383497, 388.634827, 46.010472], [508.805389, 178.146538, 375.914703], [507.809391, 363.904343, 366.865048], [355.756154, 506.809391, 177.190528], [404.71531, 361.438651, 371.186476], [407.607603, 176.01793, 378.536321], [52.000003, 52.000003, 342.480495], [324.482545, 502.785639, 502.785639], [316.224282, 54.000003, 54.000003], [55.01796, 55.011155, 55.014792], [56.000003, 221.751618, 499.809391], [57.000003, 498.809391, 57.000003], [196.215812, 240.507867, 58.000003], [59.000003, 496.80939, 496.80939], [186.654138, 191.399236, 164.868699], [61.000003, 238.781742, 200.21473], [359.369864, 398.354862, 153.833359], [332.055191, 358.965472, 284.679877], [177.59437, 491.80939, 64.000003], [65.012117, 490.584897, 182.413422], [299.381191, 172.192448, 66.118481], [184.489952, 296.33889, 236.366859], [68.000003, 359.858736, 261.273141], [313.108624, 486.80939, 69.000003], [263.695427, 356.896683, 70.423495], [239.565284, 71.000003, 484.739016], [335.720045, 176.841393, 483.80939], [202.976733, 235.178475, 482.80939], [335.446777, 74.000004, 375.348867], [194.397479, 363.553223, 361.058785], [76.000004, 182.972214, 76.000004], [187.660081, 77.000004, 344.509043], [188.662497, 78.000004, 78.000004], [314.391955, 476.80939, 367.771329], [315.516167, 265.361471, 177.362347], [195.486383, 474.730673, 474.80939], [82.000005, 473.809389, 357.809408], [83.000004, 355.404159, 472.809389], [307.843717, 351.50095, 471.809389], [85.000004, 86.850328, 470.798289], [469.809389, 469.809389, 86.000005], [468.809389, 87.000004, 286.094084], [467.809389, 88.000004, 467.696804], [89.000004, 89.000006, 211.549209], [281.502197, 225.165146, 339.001786], [464.809389, 274.473054, 464.496114], [462.494644, 291.716751, 92.000004], [457.511519, 266.472404, 278.218879], [296.718399, 94.000005, 210.860551], [460.556085, 460.809389, 460.809389], [96.000005, 223.504571, 352.499366], [458.809389, 458.809389, 268.798566], [98.000005, 354.889163, 98.082125], [222.213231, 456.809389, 216.817409], [455.809389, 100.000005, 100.000005]]}];
+const el=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+let shape=0, mode=0, yaw, pitch, zoom, drag, visible=[];
+const pick=el('pick');
+function certify({box,balls}){
+ const unit=1000000n;
+ const exact=v=>BigInt(Math.round(v*Number(unit)));
+ const bounds=box.map(exact);
+ const points=balls.map(p=>p.map(exact));
+ if(points.length!==100)return false;
+ for(let i=0;i<100;i++){
+  const r=BigInt(i+1)*unit;
+  if(points[i].some((x,k)=>x<r||bounds[k]-x<r))return false;
+  for(let j=0;j<i;j++){
+   const d2=points[i].reduce((a,x,k)=>a+(x-points[j][k])**2n,0n);
+   if(d2<(BigInt(i+j+2)*unit)**2n)return false;
+  }
+ }
+ return true;
+}
+const passed=data.map(certify);
+pick.add(new Option('无',0));
+for(let i=1;i<=100;i++) pick.add(new Option(i,i));
+function reset(){
+ yaw=.57;
+ pitch=.45;
+ zoom=1;
+ mode=0;
+ pick.value=0;
+ el('range').value=100;
+ el('low').value=1;
+ el('axis').value=2;
+ el('plane').value=500;
+ el('labels').checked=false;
+ draw();
+}
+function color(r){
+ return r<=30?'#139e98':r<=50?'#65bcb8':r<=70?'#f6a52c':r<=85?'#e15b43':'#3866cd';
+}
+function draw(){
+ const {box,balls}=data[shape];
+ const axis=mode===2?+el('axis').value:2;
+ const order=[[1,2,0],[0,2,1],[0,1,2]][axis];
+ const orient=p=>order.map(k=>p[k]);
+ const [a,b,c]=orient(box);
+ const minR=+el('low').value;
+ el('audit').textContent=passed[shape]?'整数校验通过 · 4,950 对球及 600 项边界条件':'坐标校验失败';
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;
+ canvas.width=w*d;
+ canvas.height=h*d;
+ ctx.scale(d,d);
+ const z0=c*el('plane').value/1000, maxR=+el('range').value;
+ const vol=a*b*c;
+ el('stats').innerHTML=box.map(x=>x.toFixed(6)).join(' × ')+'<br>容积　<b>'+vol.toLocaleString('en-US',{maximumFractionDigits:3})+'</b><br>填充率　<b>'+(100*4*Math.PI*5050**2/(3*vol)).toFixed(5)+'%</b>';
+ el('slice').hidden=mode!==2;
+ el('level').textContent=z0.toFixed(3);
+ el('limit').textContent=minR+' – '+maxR;
+ const chosen=balls[+pick.value-1];
+ el('coords').textContent=chosen?chosen.map((n,i)=>'XYZ'[i]+' '+n.toFixed(6)).join('  '):'';
+ const s=zoom*(mode?.88*Math.min(w/a,h/b):.94*Math.min(w,h)/Math.hypot(a,b,c));
+ const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ function project([x,y,z]){
+  x-=a/2;
+  y-=b/2;
+  z-=c/2;
+  if(mode)return [w/2+s*x,h/2-s*y,z];
+  const t=si*x+co*y;
+  return [w/2+s*(co*x-si*y),h/2-s*(sp*t+cp*z),sp*z-cp*t];
+ }
+ const corners=Array.from({length:8},(_,i)=>project([i&1?a:0,i&2?b:0,i&4?c:0]));
+ function edges(front){
+  ctx.strokeStyle=front?'#122c46aa':'#829aaa';
+  ctx.lineWidth=front?1.5:1;
+  const near=corners.reduce((n,p,i)=>p[2]>corners[n][2]?i:n,0);
+  if(mode){
+   if(!front)ctx.strokeRect(...corners[2].slice(0,2),a*s,b*s);
+   return;
+  }
+  for(let i=0;i<8;i++)for(const k of [1,2,4]){
+   if(i&k||front!==(i===near||(i|k)===near))continue;
+   ctx.beginPath();
+   ctx.moveTo(...corners[i].slice(0,2));
+   ctx.lineTo(...corners[i|k].slice(0,2));
+   ctx.stroke();
+  }
+ }
+ edges(false);
+ visible=[];
+ let area=0;
+ for(let r=minR;r<=maxR;r++){
+  const ball=orient(balls[r-1]),dz=ball[2]-z0;
+  if(mode===2&&Math.abs(dz)>=r)continue;
+  const radius=s*(mode===2?Math.sqrt(r*r-dz*dz):r);
+  visible.push({p:project(ball),radius,r});
+  area+=Math.PI*(r*r-dz*dz);
+ }
+ visible.sort((a,b)=>a.p[2]-b.p[2]);
+ for(const {p:[x,y],radius:R,r} of visible){
+  ctx.beginPath();
+  ctx.arc(x,y,R,0,2*Math.PI);
+  ctx.fillStyle=color(r);
+  ctx.fill();
+  if(mode!==2){
+   const g=ctx.createRadialGradient(x-.34*R,y-.4*R,0,x,y,R);
+   g.addColorStop(0,'#ffffffad');
+   g.addColorStop(.44,'#ffffff00');
+   g.addColorStop(.92,'#00143780');
+   g.addColorStop(1,'#08244a55');
+   ctx.fillStyle=g;
+   ctx.fill();
+  }
+  if(el('labels').checked&&R>9){
+   ctx.fillStyle='#102942';
+   ctx.textAlign='center';
+   ctx.font='bold '+Math.min(17,R*.88)+'px Arial';
+   ctx.fillText(r,x,y+4);
+  }
+ }
+ edges(true);
+ const target=visible.find(t=>t.r===+pick.value);
+ if(target){
+  ctx.beginPath();
+  ctx.arc(...target.p.slice(0,2),target.radius+2,0,2*Math.PI);
+  ctx.lineWidth=5;
+  ctx.strokeStyle='#122c46';
+  ctx.stroke();
+  ctx.lineWidth=2.5;
+  ctx.strokeStyle='white';
+  ctx.stroke();
+ }
+ ctx.fillStyle='#364f63';
+ ctx.textAlign='left';
+ ctx.font='14px Microsoft YaHei';
+ ctx.fillText((mode===2?'相交 ':'显示 ')+visible.length+' / 100',16,26);
+ if(mode===2){
+  const [u,v]=order.map(i=>'XYZ'[i]);
+  ctx.fillText('右 +'+u+'　上 +'+v+'　所示截面占比 '+(area*100/(a*b)).toFixed(2)+'%',16,48);
+ }
+ for(const id of ['shape','mode'])Array.from(el(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===(id==='shape'?shape:mode)));
+}
+Array.from(el('shape').children).forEach((b,i)=>b.onclick=()=>{shape=i;draw()});
+Array.from(el('mode').children).forEach((b,i)=>b.onclick=()=>{mode=i;zoom=1;draw()});
+for(const id of ['labels','plane'])el(id).oninput=draw;
+el('low').oninput=()=>{
+ if(+el('low').value>+el('range').value)el('range').value=el('low').value;
+ draw();
+};
+el('range').oninput=()=>{
+ if(+el('range').value<+el('low').value)el('low').value=el('range').value;
+ draw();
+};
+el('axis').onchange=()=>pick.onchange();
+pick.onchange=()=>{
+ const r=+pick.value;
+ if(r>+el('range').value)el('range').value=r;
+ if(r&&r<+el('low').value)el('low').value=r;
+ const axis=+el('axis').value;
+ if(r&&mode===2)el('plane').value=1000*data[shape].balls[r-1][axis]/data[shape].box[axis];
+ draw();
+};
+el('reset').onclick=reset;
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);
+ drag=[e.clientX,e.clientY,yaw,pitch];
+};
+canvas.onpointermove=e=>{
+ if(!drag||mode)return;
+ yaw=drag[2]+(e.clientX-drag[0])*.008;
+ pitch=drag[3]+(e.clientY-drag[1])*.008;
+ draw();
+};
+canvas.onpointerup=e=>{
+ if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
+  const hit=visible.findLast(t=>Math.hypot(e.offsetX-t.p[0],e.offsetY-t.p[1])<=t.radius);
+  pick.value=hit?hit.r:0;
+  draw();
+ }
+ drag=null;
+};
+canvas.onpointercancel=()=>drag=null;
+canvas.onwheel=e=>{
+ e.preventDefault();
+ zoom=Math.max(.4,Math.min(5,zoom*Math.exp(-e.deltaY*.001)));
+ draw();
+};
+window.onresize=draw;
+reset();
+</script></html>
