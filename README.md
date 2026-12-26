@@ -1,6 +1,6 @@
 # 数学研究
 
-[![研究课题](docs/badges/research.svg)](#研究课题) [![复现验证](docs/badges/reproduce.svg)](#复现与验证) [![问题反馈](docs/badges/issues.svg)](https://github.com/GaBoron/math/issues)
+[![研究课题](docs/badges/research.svg)](#研究课题) [![复现验证](docs/badges/reproduce.svg)](#复现与验证) [![自动验证](docs/badges/verify.svg)](https://github.com/GaBoron/math/actions/workflows/verify.yml) [![问题反馈](docs/badges/issues.svg)](https://github.com/GaBoron/math/issues)
 
 ## 研究课题
 
